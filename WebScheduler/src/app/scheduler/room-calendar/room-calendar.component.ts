@@ -30,7 +30,6 @@ export class RoomCalendarComponent implements OnInit {
   };
 
   MonthWeeks: any[] = [];
-  Holydays: any[] = [];
   Usernames: string[] = [];
   UserColors = new Map<string, string>();
   UserHours = new Map<string, number>();
@@ -89,21 +88,24 @@ export class RoomCalendarComponent implements OnInit {
     this.MonthWeeks = [];
 
     for (let i = 1; i < dayofweekfirstday; i++) {
-      week.push({ dayNo: currentDay++, hidden: true, date: null, color: '', user: '', holyday: false, hours: 0 });
+      week.push({ dayNo: currentDay, hidden: true, date: null, color: '', user: '', weekend: currentDay >= 6, hours: 0 });
+      currentDay++;
     }
 
     for (let i = 1; i <= numOfDays; i++) {
       if (currentDay > 7) { this.MonthWeeks.push(week); week = []; currentDay = 1; }
       week.push({
-        dayNo: currentDay++, hidden: false,
+        dayNo: currentDay, hidden: false,
         date: this.datePipe.transform(new Date(this.selectedMonth.getFullYear(), this.selectedMonth.getMonth(), i), 'yyyy-MM-dd'),
-        color: '', user: '', holyday: false, hours: 0
+        color: '', user: '', weekend: currentDay >= 6, hours: 0
       });
+      currentDay++;
     }
 
     if (currentDay > 1) {
       for (let i = currentDay; i <= 7; i++) {
-        week.push({ dayNo: currentDay++, hidden: true, date: null, color: '', user: '', holyday: false, hours: 0 });
+        week.push({ dayNo: currentDay, hidden: true, date: null, color: '', user: '', weekend: currentDay >= 6, hours: 0 });
+        currentDay++;
       }
       this.MonthWeeks.push(week);
     }
@@ -130,16 +132,6 @@ export class RoomCalendarComponent implements OnInit {
         }));
       },
       error: () => { }
-    });
-
-    this.roomService.getHolydays(requestedMonth).subscribe({
-      next: (data) => {
-        this.Holydays = data.map((item: any) => item.day);
-        this.MonthWeeks.forEach(w => w.forEach((d: any) => {
-          if (this.Holydays.includes(d.date) || d.dayNo >= 6) d.holyday = true;
-        }));
-      },
-      error: () => { this.Holydays = []; }
     });
   }
 

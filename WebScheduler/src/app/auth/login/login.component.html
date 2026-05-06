@@ -100,7 +100,6 @@
                   name="password"
                   [(ngModel)]="form.password"
                   required
-                  minlength="6"
                   #password="ngModel"
                   autocomplete="current-password"
                 />
@@ -108,7 +107,6 @@
               @if (password.errors && f.submitted) {
                 <div class="alert alert-danger">
                   @if (password.errors['required']) { {{ 'LOGIN.PASSWORD_REQUIRED' | translate }} }
-                  @if (password.errors['minlength']) { {{ 'LOGIN.PASSWORD_MIN_LENGTH' | translate }} }
                 </div>
               }
             </div>

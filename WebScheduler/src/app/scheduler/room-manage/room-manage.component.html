@@ -9,45 +9,47 @@
     <header class="mg-hero">
       <div class="mg-hero-bg" aria-hidden="true"></div>
       <div class="mg-hero-inner">
-        <div class="mg-hero-top">
-          <div class="mg-hero-ico">
-            <svg viewBox="0 0 20 20" fill="none" width="28" height="28"><path d="M3 5h14a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M2 9h16M6 3v4M14 3v4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <div class="mg-hero-left">
+          <div class="mg-hero-top">
+            <div class="mg-hero-ico">
+              <svg viewBox="0 0 20 20" fill="none" width="28" height="28"><path d="M3 5h14a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M2 9h16M6 3v4M14 3v4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </div>
+            <div class="mg-hero-text">
+              <h1 class="mg-hero-title">{{ room.name }}</h1>
+              @if (room.description) {
+                <p class="mg-hero-desc">{{ room.description }}</p>
+              }
+            </div>
           </div>
-          <div class="mg-hero-text">
-            <h1 class="mg-hero-title">{{ room.name }}</h1>
-            @if (room.description) {
-              <p class="mg-hero-desc">{{ room.description }}</p>
-            }
-          </div>
-        </div>
 
-        <div class="mg-hero-meta">
-          <div class="meta-chip">
-            <svg viewBox="0 0 20 20" fill="none" width="14" height="14"><circle cx="10" cy="7" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M4 17c0-3 2.5-5 6-5s6 2 6 5" stroke="currentColor" stroke-width="1.6"/></svg>
-            <span>{{ 'ROOM_MANAGE.OWNER' | translate }} {{ room.ownerUsername }}</span>
-          </div>
-          <div class="meta-chip">
-            <svg viewBox="0 0 20 20" fill="none" width="14" height="14"><circle cx="7" cy="7" r="3" stroke="currentColor" stroke-width="1.6"/><circle cx="14" cy="9" r="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M2 17c0-2.5 2-4 5-4s5 1.5 5 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-            <span>{{ 'ROOM_MANAGE.MEMBERS' | translate }} {{ room.memberCount }}</span>
-          </div>
-          <div class="meta-chip meta-code">
-            <svg viewBox="0 0 20 20" fill="none" width="14" height="14"><path d="M14 7V5a4 4 0 0 0-8 0v2M4 7h12v10H4z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>{{ 'ROOM_MANAGE.IDENTIFIER' | translate }}</span>
-            <code>{{ room.roomCode }}</code>
+          <div class="mg-hero-meta">
+            <div class="meta-chip">
+              <svg viewBox="0 0 20 20" fill="none" width="14" height="14"><circle cx="10" cy="7" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M4 17c0-3 2.5-5 6-5s6 2 6 5" stroke="currentColor" stroke-width="1.6"/></svg>
+              <span>{{ 'ROOM_MANAGE.OWNER' | translate }} {{ room.ownerUsername }}</span>
+            </div>
+            <div class="meta-chip">
+              <svg viewBox="0 0 20 20" fill="none" width="14" height="14"><circle cx="7" cy="7" r="3" stroke="currentColor" stroke-width="1.6"/><circle cx="14" cy="9" r="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M2 17c0-2.5 2-4 5-4s5 1.5 5 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <span>{{ 'ROOM_MANAGE.MEMBERS' | translate }} {{ room.memberCount }}</span>
+            </div>
+            <div class="meta-chip meta-code">
+              <svg viewBox="0 0 20 20" fill="none" width="14" height="14"><path d="M14 7V5a4 4 0 0 0-8 0v2M4 7h12v10H4z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>{{ 'ROOM_MANAGE.IDENTIFIER' | translate }}</span>
+              <code>{{ room.roomCode }}</code>
+            </div>
           </div>
         </div>
 
         <nav class="mg-hero-nav">
-          <a class="btn btn-ghost btn-sm" routerLink="/home">
-            <svg viewBox="0 0 20 20" fill="none" width="14" height="14"><path d="M12 5l-5 5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <a class="btn btn-ghost" routerLink="/home">
+            <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><path d="M12 5l-5 5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             {{ 'ROOM_MANAGE.BACK' | translate }}
           </a>
-          <a class="btn btn-info btn-sm" [routerLink]="['/room', roomId, 'calendar']">
-            <svg viewBox="0 0 20 20" fill="none" width="14" height="14"><path d="M3 5h14a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M2 9h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <a class="btn btn-info" [routerLink]="['/room', roomId, 'calendar']">
+            <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><path d="M3 5h14a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M2 9h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
             {{ 'ROOM_MANAGE.CALENDAR' | translate }}
           </a>
-          <a class="btn btn-success btn-sm" [routerLink]="['/room', roomId, 'select']">
-            <svg viewBox="0 0 20 20" fill="none" width="14" height="14"><path d="M4 10l4 4 8-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <a class="btn btn-success" [routerLink]="['/room', roomId, 'select']">
+            <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><path d="M4 10l4 4 8-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             {{ 'ROOM_MANAGE.SELECT_DATES' | translate }}
           </a>
         </nav>
@@ -213,7 +215,7 @@
                   </thead>
                   <tbody>
                     @for (dh of dayHours; track dh.day) {
-                      <tr [class.weekend-row]="isWeekendOrHoliday(dh.dayOfWeek)">
+                      <tr [class.weekend-row]="isWeekend(dh.dayOfWeek)">
                         <td>{{ dh.day | date: 'dd.MM.' }}</td>
                         <td>{{ dayNames[dh.dayOfWeek] }}</td>
                         <td>

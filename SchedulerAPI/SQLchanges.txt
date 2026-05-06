@@ -1,8 +1,3 @@
-HOLYDAY:
-day -> holyday_day
-month -> holyday_month
-
-
 APPLICATION_DAY:
 day -> application_day
 

@@ -113,8 +113,4 @@ export class RoomService {
   isServerBusy(roomId: number, month: string): Observable<boolean> {
     return this.http.get(AppSettings.API_ENDPOINT + 'schedule/rooms/' + roomId + '/isServerBusy/' + month, { responseType: 'text' }).pipe(map(data => JSON.parse(data)));
   }
-
-  getHolydays(month: string): Observable<any[]> {
-    return this.http.get(AppSettings.API_ENDPOINT + 'schedule/getHolydaysForMonth/' + month, { responseType: 'text' }).pipe(map(data => JSON.parse(data)));
-  }
 }

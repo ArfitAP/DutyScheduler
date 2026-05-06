@@ -41,7 +41,7 @@
                         class="day-btn"
                         [class.is-selected]="days.selected"
                         [class.is-not-wanted]="days.notWanted"
-                        [class.is-holyday]="days.holyday"
+                        [class.is-weekend]="days.weekend"
                         (click)="dayClick(days.date)"
                       >
                         <span class="day-btn-num">{{ days.date | date: 'dd' }}</span>

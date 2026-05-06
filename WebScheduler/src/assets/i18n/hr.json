@@ -3,7 +3,6 @@
     "TITLE": "Duty Scheduler"
   },
   "NAV": {
-    "HOME": "Početna",
     "ADMIN": "Administracija",
     "REGISTER": "Registracija",
     "LOGIN": "Prijava",
@@ -31,7 +30,6 @@
     "PASSWORD": "Lozinka",
     "USERNAME_REQUIRED": "Korisničko ime je obavezno!",
     "PASSWORD_REQUIRED": "Lozinka je obavezna",
-    "PASSWORD_MIN_LENGTH": "Lozinka mora biti duljine minimalno 6 znakova",
     "SUBMIT": "Prijava",
     "ERROR": "Pogreška:",
     "OR": "ili",
