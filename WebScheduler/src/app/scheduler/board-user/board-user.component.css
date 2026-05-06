@@ -147,16 +147,16 @@
   box-shadow: 0 4px 12px -2px color-mix(in srgb, var(--danger-500) 40%, transparent);
 }
 
-.day-btn.is-holyday:not(.is-selected):not(.is-not-wanted) {
+.day-btn.is-weekend:not(.is-selected):not(.is-not-wanted) {
   background: color-mix(in srgb, var(--danger-500) 5%, var(--bg-surface));
 }
 
-.day-btn.is-holyday .day-btn-num {
+.day-btn.is-weekend .day-btn-num {
   color: var(--danger-600);
 }
 
-.day-btn.is-holyday.is-selected .day-btn-num,
-.day-btn.is-holyday.is-not-wanted .day-btn-num {
+.day-btn.is-weekend.is-selected .day-btn-num,
+.day-btn.is-weekend.is-not-wanted .day-btn-num {
   color: #fff;
 }
 

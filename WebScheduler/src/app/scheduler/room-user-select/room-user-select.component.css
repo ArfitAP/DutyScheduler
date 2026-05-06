@@ -212,17 +212,17 @@
   opacity: 0.9;
 }
 
-/* Holiday indicator */
-.day-btn.is-holyday:not(.is-selected):not(.is-not-wanted) {
+/* Weekend indicator */
+.day-btn.is-weekend:not(.is-selected):not(.is-not-wanted) {
   background: color-mix(in srgb, var(--danger-500) 5%, var(--bg-surface));
 }
 
-.day-btn.is-holyday .day-btn-num {
+.day-btn.is-weekend .day-btn-num {
   color: var(--danger-600);
 }
 
-.day-btn.is-holyday.is-selected .day-btn-num,
-.day-btn.is-holyday.is-not-wanted .day-btn-num {
+.day-btn.is-weekend.is-selected .day-btn-num,
+.day-btn.is-weekend.is-not-wanted .day-btn-num {
   color: #fff;
 }
 
@@ -253,7 +253,7 @@
 
 .us-legend-wanted { background: linear-gradient(135deg, var(--success-500), #10b981); }
 .us-legend-unwanted { background: linear-gradient(135deg, var(--danger-500), #ef4444); }
-.us-legend-holiday { background: color-mix(in srgb, var(--danger-500) 14%, var(--bg-surface)); border: 1px solid var(--border-soft); }
+.us-legend-weekend { background: color-mix(in srgb, var(--danger-500) 14%, var(--bg-surface)); border: 1px solid var(--border-soft); }
 
 /* ===== Sidebar ===== */
 .us-side {

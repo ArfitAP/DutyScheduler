@@ -251,7 +251,7 @@ export class RoomManageComponent implements OnInit {
     });
   }
 
-  isWeekendOrHoliday(dayOfWeek: number): boolean {
+  isWeekend(dayOfWeek: number): boolean {
     return dayOfWeek === 0 || dayOfWeek === 6;
   }
 }

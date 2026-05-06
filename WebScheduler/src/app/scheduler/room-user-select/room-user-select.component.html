@@ -11,7 +11,7 @@
         <p class="page-subtitle">{{ 'HOME_HERO.FEATURE_3_D' | translate }}</p>
       </div>
     </div>
-    <a [routerLink]="['/room', roomId]" class="btn btn-ghost btn-sm">
+    <a [routerLink]="isOwner ? ['/room', roomId] : ['/home']" class="btn btn-ghost btn-sm">
       <svg viewBox="0 0 20 20" fill="none" width="14" height="14"><path d="M12 5l-5 5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       {{ 'USER_SELECT.BACK' | translate }}
     </a>
@@ -60,7 +60,7 @@
                         class="day-btn"
                         [class.is-selected]="days.selected"
                         [class.is-not-wanted]="days.notWanted"
-                        [class.is-holyday]="days.holyday"
+                        [class.is-weekend]="days.weekend"
                         (click)="dayClick(days.date)"
                       >
                         <span class="day-btn-num">{{ days.date | date: 'dd' }}</span>
@@ -84,7 +84,7 @@
             <span>{{ 'USER_SELECT.UNWANTED' | translate }}</span>
           </div>
           <div class="us-legend-item">
-            <span class="us-legend-swatch us-legend-holiday"></span>
+            <span class="us-legend-swatch us-legend-weekend"></span>
             <span>{{ 'DAYS.SUNDAY' | translate }}/{{ 'DAYS.SATURDAY' | translate }}</span>
           </div>
         </div>

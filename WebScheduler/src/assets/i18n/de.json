@@ -3,7 +3,6 @@
     "TITLE": "Duty Scheduler"
   },
   "NAV": {
-    "HOME": "Startseite",
     "ADMIN": "Verwaltung",
     "REGISTER": "Registrierung",
     "LOGIN": "Anmelden",
@@ -31,7 +30,6 @@
     "PASSWORD": "Passwort",
     "USERNAME_REQUIRED": "Benutzername ist erforderlich!",
     "PASSWORD_REQUIRED": "Passwort ist erforderlich",
-    "PASSWORD_MIN_LENGTH": "Passwort muss mindestens 6 Zeichen lang sein",
     "SUBMIT": "Anmelden",
     "ERROR": "Fehler:",
     "OR": "oder",

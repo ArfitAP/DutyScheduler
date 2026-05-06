@@ -3,7 +3,6 @@
     "TITLE": "Duty Scheduler"
   },
   "NAV": {
-    "HOME": "Home",
     "ADMIN": "Administration",
     "REGISTER": "Register",
     "LOGIN": "Login",
@@ -31,7 +30,6 @@
     "PASSWORD": "Password",
     "USERNAME_REQUIRED": "Username is required!",
     "PASSWORD_REQUIRED": "Password is required",
-    "PASSWORD_MIN_LENGTH": "Password must be at least 6 characters long",
     "SUBMIT": "Sign in",
     "ERROR": "Error:",
     "OR": "or",
@@ -141,7 +139,7 @@
     "REMOVE": "Remove",
     "MONTH": "Month:",
     "DAY_HOURS": "Hours per day",
-    "DAY_HOURS_DEFAULT": "Default: 8h workday, 16h weekend/holiday",
+    "DAY_HOURS_DEFAULT": "Default: 8h workday, 16h weekend",
     "DAY": "Day",
     "DAY_OF_WEEK": "Day of week",
     "HOURS": "Hours",

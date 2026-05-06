@@ -43,10 +43,6 @@
 
       <!-- Desktop nav -->
       <nav class="nav-primary hidden-sm">
-        <a routerLink="/home" routerLinkActive="active" class="nav-link">
-          <svg class="nav-ico" viewBox="0 0 20 20" fill="none"><path d="M3 10l7-7 7 7v8a2 2 0 0 1-2 2h-3v-6H8v6H5a2 2 0 0 1-2-2v-8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-          <span>{{ 'NAV.HOME' | translate }}</span>
-        </a>
         @if (showAdminBoard) {
           <a routerLink="/admin" routerLinkActive="active" class="nav-link">
             <svg class="nav-ico" viewBox="0 0 20 20" fill="none"><path d="M10 2l7 3v5c0 5-3 7.5-7 8-4-0.5-7-3-7-8V5l7-3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
@@ -207,11 +203,6 @@
       }
 
       <nav class="drawer-nav stagger">
-        <a routerLink="/home" class="drawer-link" (click)="toggleMobileMenu()">
-          <svg viewBox="0 0 20 20" fill="none"><path d="M3 10l7-7 7 7v8a2 2 0 0 1-2 2h-3v-6H8v6H5a2 2 0 0 1-2-2v-8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-          <span>{{ 'NAV.HOME' | translate }}</span>
-        </a>
-
         @if (showAdminBoard) {
           <a routerLink="/admin" class="drawer-link" (click)="toggleMobileMenu()">
             <svg viewBox="0 0 20 20" fill="none"><path d="M10 2l7 3v5c0 5-3 7.5-7 8-4-0.5-7-3-7-8V5l7-3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>

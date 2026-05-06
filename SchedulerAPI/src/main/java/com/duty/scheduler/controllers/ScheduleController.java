@@ -89,10 +89,4 @@ public class ScheduleController {
 		LocalDate month = LocalDate.parse(mon);
 		return ResponseEntity.ok(scheduleService.isServerBusy(roomId, month));
 	}
-
-	@GetMapping("/getHolydaysForMonth/{mon}")
-	public ResponseEntity<?> getHolydaysForMonth(@PathVariable String mon) {
-		LocalDate month = LocalDate.parse(mon);
-		return ResponseEntity.ok(scheduleService.getHolydaysInMonth(month));
-	}
 }

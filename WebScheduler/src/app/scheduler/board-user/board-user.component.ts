@@ -41,7 +41,6 @@ export class BoardUserComponent implements OnInit {
   numOfDays = 0;
   groupSelected = false;
   nextMonthWeeks: any[] = [];
-  Holydays: any[] = [];
 
   constructor(
     private tokenStorageService: TokenStorageService,
@@ -76,13 +75,14 @@ export class BoardUserComponent implements OnInit {
 
       for (let i = 1; i < dayofweekfirstday; i++) {
         week.push({
-          dayNo: currentDay++,
+          dayNo: currentDay,
           hidden: true,
           date: null,
           selected: false,
           notWanted: false,
-          holyday: false
+          weekend: currentDay >= 6
         });
+        currentDay++;
       }
 
       for (let i = 1; i <= this.numOfDays; i++) {
@@ -94,26 +94,28 @@ export class BoardUserComponent implements OnInit {
         }
 
         week.push({
-          dayNo: currentDay++,
+          dayNo: currentDay,
           hidden: false,
           date: this.datePipe.transform(new Date(this.nextMonth.getFullYear(), this.nextMonth.getMonth(), i), 'yyyy-MM-dd'),
           selected: false,
           notWanted: false,
-          holyday: false
+          weekend: currentDay >= 6
         });
+        currentDay++;
       }
 
       if(currentDay > 1)
       {
         for (let i = currentDay; i <= 7; i++) {
           week.push({
-            dayNo: currentDay++,
+            dayNo: currentDay,
             hidden: true,
             date: null,
             selected: false,
             notWanted: false,
-            holyday: false
+            weekend: currentDay >= 6
           });
+          currentDay++;
         }
 
         this.nextMonthWeeks.push(week);
@@ -129,7 +131,7 @@ export class BoardUserComponent implements OnInit {
                       this.notWantedDays = this.userApplication.applicationDays.filter((item) => item.wantedDay == 0).map((item) => item.day);
 
                       this.nextMonthWeeks.forEach( (value) => {
-                        value.forEach( (dayinweek: { dayNo: number; hidden: boolean; date: any; selected: boolean; notWanted: boolean; holyday: boolean; }) => {
+                        value.forEach( (dayinweek: { dayNo: number; hidden: boolean; date: any; selected: boolean; notWanted: boolean; weekend: boolean; }) => {
                           if(this.userSelectedDays.includes(dayinweek.date))
                           {
                             dayinweek.selected = true;
@@ -155,28 +157,6 @@ export class BoardUserComponent implements OnInit {
                     this.notWantedDays = [];
                   }
                 });
-
-      this.http.get(AppSettings.API_ENDPOINT + "schedule/getHolydaysForMonth/" + this.datePipe.transform(this.nextMonth, 'yyyy-MM-dd'), { responseType: 'text' })
-                .subscribe({
-                   next: data => {
-
-                    this.Holydays = JSON.parse(data).map((item: { day: Date; }) => item.day);;
-
-                    this.nextMonthWeeks.forEach( (value) => {
-                      value.forEach( (dayinweek: { dayNo: number; hidden: boolean; date: any; selected: boolean; holyday: boolean; }) => {
-
-                        if(this.Holydays.includes(dayinweek.date) || dayinweek.dayNo >= 6)
-                        {
-                          dayinweek.holyday = true;
-                        }
-
-                      });
-                    });
-                   },
-                   error: err => {
-                     this.Holydays = [];
-                   }
-                 });
 
     }
   }

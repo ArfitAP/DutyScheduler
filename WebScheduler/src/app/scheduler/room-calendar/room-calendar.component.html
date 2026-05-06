@@ -64,7 +64,7 @@
                 @if (!days.hidden) {
                   <div class="day-cell"
                        [style.background-color]="days.color || null"
-                       [class.holiday]="days.holyday"
+                       [class.weekend]="days.weekend"
                        [class.has-duty]="days.user"
                        [title]="days.user">
                     <span class="day-number">{{ days.date | date: 'dd' }}</span>

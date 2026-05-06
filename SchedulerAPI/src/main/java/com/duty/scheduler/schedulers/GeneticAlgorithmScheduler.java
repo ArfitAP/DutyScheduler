@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.Set;
 
 import com.duty.scheduler.models.ApplicationDay;
-import com.duty.scheduler.models.Holyday;
 import com.duty.scheduler.models.Room;
 import com.duty.scheduler.models.Schedule;
 import com.duty.scheduler.models.User;
@@ -54,12 +53,11 @@ public class GeneticAlgorithmScheduler implements IScheduler {
 	private static Room room;
 	private static List<UserActive> activeUsers;
 	private static List<UserApplication> userApplications;
-	private static List<Holyday> holydays;
 	private static Map<LocalDate, Integer> dayHoursMap;
 	private static DBStatus dbStatus;
 
 	public GeneticAlgorithmScheduler(LocalDate month, User generatedBy, Room room, List<UserActive> activeUsers,
-			List<UserApplication> userApplications, List<Holyday> holydays, Map<LocalDate, Integer> dayHoursMap,
+			List<UserApplication> userApplications, Map<LocalDate, Integer> dayHoursMap,
 			ScheduleRepository scheduleRepository, UserDutyRepository userDutyRepository, DBStatus dbStatus) {
 
 		GeneticAlgorithmScheduler.month = month;
@@ -67,7 +65,6 @@ public class GeneticAlgorithmScheduler implements IScheduler {
 		GeneticAlgorithmScheduler.room = room;
 		GeneticAlgorithmScheduler.activeUsers = activeUsers;
 		GeneticAlgorithmScheduler.userApplications = userApplications;
-		GeneticAlgorithmScheduler.holydays = holydays;
 		GeneticAlgorithmScheduler.dayHoursMap = dayHoursMap;
 		GeneticAlgorithmScheduler.scheduleRepository = scheduleRepository;
 		GeneticAlgorithmScheduler.userDutyRepository = userDutyRepository;
@@ -80,7 +77,7 @@ public class GeneticAlgorithmScheduler implements IScheduler {
 		{
 			dbStatus.setBusy(room.getId(), month.toString(), true);
 
-			Schedule newSchedule = generateSchedule(month, generatedBy, room, activeUsers, userApplications, holydays, dayHoursMap);
+			Schedule newSchedule = generateSchedule(month, generatedBy, room, activeUsers, userApplications, dayHoursMap);
 
 			scheduleRepository.save(newSchedule);
 			for(UserDuty duty : newSchedule.getUserDuties())
@@ -100,7 +97,7 @@ public class GeneticAlgorithmScheduler implements IScheduler {
     }
 
 
-	public Schedule generateSchedule(LocalDate month, User generatedBy, Room room, List<UserActive> activeUsers, List<UserApplication> userApplications, List<Holyday> holydays, Map<LocalDate, Integer> dayHoursMap)
+	public Schedule generateSchedule(LocalDate month, User generatedBy, Room room, List<UserActive> activeUsers, List<UserApplication> userApplications, Map<LocalDate, Integer> dayHoursMap)
 	{
 		try
 		{
@@ -237,13 +234,13 @@ public class GeneticAlgorithmScheduler implements IScheduler {
 
     /**
      * Returns the hours for a given day, using custom dayHoursMap if available,
-     * otherwise falling back to defaults (8 for normal days, 16 for weekends/holidays).
+     * otherwise falling back to defaults (8 for normal days, 16 for weekends).
      */
     private static int getHoursForDay(LocalDate day) {
         if (dayHoursMap != null && dayHoursMap.containsKey(day)) {
             return dayHoursMap.get(day);
         }
-        if (day.getDayOfWeek() == DayOfWeek.SATURDAY || day.getDayOfWeek() == DayOfWeek.SUNDAY || holydays.stream().anyMatch(h -> h.getDay().equals(day))) {
+        if (day.getDayOfWeek() == DayOfWeek.SATURDAY || day.getDayOfWeek() == DayOfWeek.SUNDAY) {
             return 16;
         }
         return 8;
@@ -451,7 +448,7 @@ public class GeneticAlgorithmScheduler implements IScheduler {
     }
 
 
-	public Schedule benchmarkParameters(LocalDate month, User generatedBy, List<UserActive> activeUsers, List<UserApplication> userApplications, List<Holyday> holydays )
+	public Schedule benchmarkParameters(LocalDate month, User generatedBy, List<UserActive> activeUsers, List<UserApplication> userApplications)
 	{
 		try
 		{

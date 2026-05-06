@@ -20,6 +20,7 @@ export class RoomUserSelectComponent implements OnInit {
 
   roomId = 0;
   roomName = '';
+  isOwner = false;
   userId = 0;
   isLoggedIn = false;
 
@@ -34,7 +35,6 @@ export class RoomUserSelectComponent implements OnInit {
   notWantedDays: Date[] = [];
   groupSelected = false;
   monthWeeks: any[] = [];
-  Holydays: any[] = [];
 
   constructor(
     private route: ActivatedRoute,
@@ -54,7 +54,7 @@ export class RoomUserSelectComponent implements OnInit {
     this.roomId = Number(this.route.snapshot.paramMap.get('id'));
 
     this.roomService.getRoomDetail(this.roomId).subscribe({
-      next: (data) => { this.roomName = data.name; }
+      next: (data) => { this.roomName = data.name; this.isOwner = !!data.isOwner; }
     });
 
     const monthNames = this.languageService.getMonthNames();
@@ -96,21 +96,24 @@ export class RoomUserSelectComponent implements OnInit {
     let currentDay = 1;
 
     for (let i = 1; i < dayofweekfirstday; i++) {
-      week.push({ dayNo: currentDay++, hidden: true, date: null, selected: false, notWanted: false, holyday: false });
+      week.push({ dayNo: currentDay, hidden: true, date: null, selected: false, notWanted: false, weekend: currentDay >= 6 });
+      currentDay++;
     }
 
     for (let i = 1; i <= numOfDays; i++) {
       if (currentDay > 7) { this.monthWeeks.push(week); week = []; currentDay = 1; }
       week.push({
-        dayNo: currentDay++, hidden: false,
+        dayNo: currentDay, hidden: false,
         date: this.datePipe.transform(new Date(this.selectedMonth.getFullYear(), this.selectedMonth.getMonth(), i), 'yyyy-MM-dd'),
-        selected: false, notWanted: false, holyday: false
+        selected: false, notWanted: false, weekend: currentDay >= 6
       });
+      currentDay++;
     }
 
     if (currentDay > 1) {
       for (let i = currentDay; i <= 7; i++) {
-        week.push({ dayNo: currentDay++, hidden: true, date: null, selected: false, notWanted: false, holyday: false });
+        week.push({ dayNo: currentDay, hidden: true, date: null, selected: false, notWanted: false, weekend: currentDay >= 6 });
+        currentDay++;
       }
       this.monthWeeks.push(week);
     }
@@ -135,16 +138,6 @@ export class RoomUserSelectComponent implements OnInit {
         this.checkGroupSelected();
       },
       error: () => { this.userSelectedDays = []; this.notWantedDays = []; }
-    });
-
-    this.roomService.getHolydays(mon).subscribe({
-      next: (data) => {
-        this.Holydays = data.map((item: any) => item.day);
-        this.monthWeeks.forEach(w => w.forEach((d: any) => {
-          if (this.Holydays.includes(d.date) || d.dayNo >= 6) d.holyday = true;
-        }));
-      },
-      error: () => { this.Holydays = []; }
     });
   }
 

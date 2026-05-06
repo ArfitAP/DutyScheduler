@@ -49,8 +49,18 @@
 
 .mg-hero-inner {
   display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.mg-hero-left {
+  display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
+  flex: 1;
 }
 
 .mg-hero-top {
@@ -126,11 +136,16 @@
 
 .mg-hero-nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 4px;
-  border-top: 1px solid var(--border-soft);
-  margin-top: 4px;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+  min-width: 180px;
+}
+
+.mg-hero-nav .btn {
+  justify-content: flex-start;
+  font-size: var(--text-base);
+  padding: 12px 18px;
 }
 
 /* ===== Layout Grid ===== */
@@ -514,6 +529,10 @@
   justify-content: center;
 }
 
+.gen-buttons .btn-primary {
+  min-height: 60px;
+}
+
 .status-chip {
   display: inline-flex;
   align-items: center;
@@ -573,6 +592,16 @@
   }
   .mg-card {
     padding: 16px;
+  }
+  .mg-hero-inner {
+    flex-direction: column;
+    gap: 16px;
+  }
+  .mg-hero-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-width: 0;
+    width: 100%;
   }
   .mg-hero-nav .btn {
     flex: 1;

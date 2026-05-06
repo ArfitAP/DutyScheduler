@@ -278,15 +278,15 @@
   z-index: 1;
 }
 
-.day-cell.holiday .day-number {
+.day-cell.weekend .day-number {
   color: var(--danger-600);
 }
 
-.day-cell.holiday:not(.has-duty) {
+.day-cell.weekend:not(.has-duty) {
   background: color-mix(in srgb, var(--danger-500) 4%, var(--bg-surface));
 }
 
-.day-cell.holiday.has-duty .day-number {
+.day-cell.weekend.has-duty .day-number {
   color: #ffe1e4;
 }
 

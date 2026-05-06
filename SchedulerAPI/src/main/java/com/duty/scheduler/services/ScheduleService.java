@@ -18,7 +18,6 @@ import com.duty.scheduler.DTO.UserApplicationDTO;
 import com.duty.scheduler.DTO.UserRoleDTO;
 import com.duty.scheduler.models.ApplicationDay;
 import com.duty.scheduler.models.ERole;
-import com.duty.scheduler.models.Holyday;
 import com.duty.scheduler.models.Role;
 import com.duty.scheduler.models.Room;
 import com.duty.scheduler.models.RoomDayHours;
@@ -28,7 +27,6 @@ import com.duty.scheduler.models.UserActive;
 import com.duty.scheduler.models.UserApplication;
 import com.duty.scheduler.repository.ApplicationDayRepository;
 import com.duty.scheduler.repository.ApplicationRepository;
-import com.duty.scheduler.repository.HolydayRepository;
 import com.duty.scheduler.repository.RoleRepository;
 import com.duty.scheduler.repository.RoomDayHoursRepository;
 import com.duty.scheduler.repository.RoomRepository;
@@ -62,9 +60,6 @@ public class ScheduleService implements IScheduleService {
 
 	@Autowired
 	UserDutyRepository userDutyRepository;
-
-	@Autowired
-	HolydayRepository holydayRepository;
 
 	@Autowired
 	RoomRepository roomRepository;
@@ -253,7 +248,6 @@ public class ScheduleService implements IScheduleService {
 
 			List<UserActive> activeUsers = userActiveRepository.findByRoomAndMonth(room, month);
 			List<UserApplication> userApplications = applicationRepository.findByRoomAndMonth(room, month);
-			List<Holyday> holydays = holydayRepository.findByMonth(month);
 
 			// Build day hours map from room-specific settings
 			Map<LocalDate, Integer> dayHoursMap = new HashMap<>();
@@ -265,7 +259,7 @@ public class ScheduleService implements IScheduleService {
 			if (dbStatus.isBusy(roomId, month.toString())) {
 				return false;
 			} else {
-				IScheduler r = new GeneticAlgorithmScheduler(month, generatedBy, room, activeUsers, userApplications, holydays, dayHoursMap, scheduleRepository, userDutyRepository, dbStatus);
+				IScheduler r = new GeneticAlgorithmScheduler(month, generatedBy, room, activeUsers, userApplications, dayHoursMap, scheduleRepository, userDutyRepository, dbStatus);
 				new Thread(r).start();
 			}
 
@@ -273,11 +267,6 @@ public class ScheduleService implements IScheduleService {
 		} catch (Exception e) {
 			return false;
 		}
-	}
-
-	@Override
-	public List<Holyday> getHolydaysInMonth(LocalDate month) {
-		return holydayRepository.findByMonth(month);
 	}
 
 	@Override
