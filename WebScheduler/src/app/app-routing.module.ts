@@ -11,6 +11,7 @@ import { RoomCreateComponent } from './scheduler/room-create/room-create.compone
 import { RoomManageComponent } from './scheduler/room-manage/room-manage.component';
 import { RoomCalendarComponent } from './scheduler/room-calendar/room-calendar.component';
 import { RoomUserSelectComponent } from './scheduler/room-user-select/room-user-select.component';
+import { adminGuard } from './_helpers/admin.guard';
 
 const routes: Routes = [
   { path: 'home', component: HomeComponent },
@@ -18,7 +19,7 @@ const routes: Routes = [
   { path: 'register', component: RegisterComponent },
   { path: 'set-username', component: UsernameSetupComponent },
   { path: 'profile', component: ProfileComponent },
-  { path: 'admin', component: BoardAdminComponent },
+  { path: 'admin', component: BoardAdminComponent, canActivate: [adminGuard] },
   { path: 'room/create', component: RoomCreateComponent },
   { path: 'room/:id', component: RoomManageComponent },
   { path: 'room/:id/calendar', component: RoomCalendarComponent },

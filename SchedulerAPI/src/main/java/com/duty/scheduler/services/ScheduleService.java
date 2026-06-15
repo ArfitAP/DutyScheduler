@@ -10,9 +10,11 @@ import java.util.Optional;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.duty.scheduler.DTO.ActiveUsersDTO;
+import com.duty.scheduler.DTO.AdminUserDTO;
 import com.duty.scheduler.DTO.ScheduleDTO;
 import com.duty.scheduler.DTO.UserApplicationDTO;
 import com.duty.scheduler.DTO.UserRoleDTO;
@@ -66,6 +68,9 @@ public class ScheduleService implements IScheduleService {
 
 	@Autowired
 	RoomDayHoursRepository roomDayHoursRepository;
+
+	@Autowired
+	PasswordEncoder passwordEncoder;
 
 	@Autowired
 	DBStatus dbStatus;
@@ -223,6 +228,32 @@ public class ScheduleService implements IScheduleService {
 		}
 
 		return false;
+	}
+
+	@Override
+	public List<AdminUserDTO> getAllUsersWithRoles() {
+		Optional<Role> adminrole = roleRepository.findByName(ERole.ROLE_ADMIN);
+
+		return userRepository.findAll().stream()
+				.filter(u -> u.getUsername() != null && !u.getUsername().isBlank())
+				.map(u -> new AdminUserDTO(u.getId(), u.getUsername(), u.getEmail(),
+						adminrole.isPresent() && u.getRoles().contains(adminrole.get())))
+				.sorted((a, b) -> a.getUsername().compareToIgnoreCase(b.getUsername()))
+				.toList();
+	}
+
+	@Override
+	public boolean changeUserPassword(String username, String newPassword) {
+		if (newPassword == null || newPassword.length() < 6) return false;
+
+		Optional<User> user = userRepository.findByUsername(username);
+		if (user.isEmpty()) return false;
+
+		User us = user.get();
+		us.setPassword(passwordEncoder.encode(newPassword));
+		userRepository.save(us);
+		userRepository.flush();
+		return true;
 	}
 
 	@Override

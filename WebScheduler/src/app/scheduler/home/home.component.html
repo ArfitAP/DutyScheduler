@@ -64,10 +64,18 @@
           <h1 class="page-title">{{ 'HOME.MY_ROOMS' | translate }}</h1>
           <p class="page-subtitle">{{ 'HOME_HERO.SUBTITLE' | translate }}</p>
         </div>
-        <a routerLink="/room/create" class="btn btn-primary">
-          <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          {{ 'HOME.NEW_ROOM' | translate }}
-        </a>
+        <div class="dash-head-actions">
+          @if (isAdmin) {
+            <a routerLink="/admin" class="btn btn-outline">
+              <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><path d="M10 2l7 3v5c0 5-3 7.5-7 8-4-0.5-7-3-7-8V5l7-3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 10l2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            {{ 'NAV.ADMIN' | translate }}
+            </a>
+          }
+          <a routerLink="/room/create" class="btn btn-primary">
+            <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            {{ 'HOME.NEW_ROOM' | translate }}
+          </a>
+        </div>
       </header>
 
       <!-- Join by code -->
@@ -115,15 +123,17 @@
           @for (room of rooms; track room.id) {
             <article class="room-card card card-interactive">
               <div class="room-card-top">
-                <div class="room-card-ico" [style.background]="room.isOwner ? 'var(--gradient-brand)' : 'var(--gradient-cyan)'">
+                <a class="room-card-ico" [routerLink]="['/room', room.id, 'calendar']" [style.background]="room.isOwner ? 'var(--gradient-brand)' : 'var(--gradient-cyan)'" [attr.aria-label]="('HOME.CALENDAR' | translate) + ' — ' + room.name">
                   <svg viewBox="0 0 20 20" fill="none" width="20" height="20"><path d="M3 5h14a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M2 9h16M6 3v4M14 3v4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
-                </div>
+                </a>
                 @if (room.isOwner) {
                   <span class="badge badge-primary">{{ 'ROOM_MANAGE.OWNER_BADGE' | translate }}</span>
                 }
               </div>
 
-              <h3 class="room-card-title">{{ room.name }}</h3>
+              <h3 class="room-card-title">
+                <a [routerLink]="['/room', room.id, 'calendar']">{{ room.name }}</a>
+              </h3>
               <p class="room-card-desc">{{ room.description || ('HOME.NO_DESCRIPTION' | translate) }}</p>
 
               <div class="room-card-meta">

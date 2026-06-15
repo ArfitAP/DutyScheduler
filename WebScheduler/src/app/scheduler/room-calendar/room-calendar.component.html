@@ -7,6 +7,11 @@
       {{ 'CALENDAR.BACK' | translate }}
     </a>
 
+    <a [routerLink]="['/room', roomId, 'select']" class="btn btn-success btn-sm btn-block">
+      <svg viewBox="0 0 20 20" fill="none" width="14" height="14"><path d="M4 10l4 4 8-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      {{ 'ROOM_MANAGE.SELECT_DATES' | translate }}
+    </a>
+
     @if (roomName) {
       <div class="cal-room-chip">
         <svg viewBox="0 0 20 20" fill="none" width="12" height="12"><path d="M3 5h14a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>

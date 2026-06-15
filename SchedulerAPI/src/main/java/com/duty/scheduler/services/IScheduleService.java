@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.duty.scheduler.DTO.ActiveUsersDTO;
+import com.duty.scheduler.DTO.AdminUserDTO;
 import com.duty.scheduler.DTO.ScheduleDTO;
 import com.duty.scheduler.DTO.UserApplicationDTO;
 import com.duty.scheduler.DTO.UserRoleDTO;
@@ -24,6 +25,10 @@ public interface IScheduleService {
 	Optional<UserRoleDTO> getUserRole(String username);
 
 	boolean setUserRole(UserRoleDTO userRole);
+
+	List<AdminUserDTO> getAllUsersWithRoles();
+
+	boolean changeUserPassword(String username, String newPassword);
 
 	boolean generateSchedule(Long roomId, LocalDate month, Integer userid);
 

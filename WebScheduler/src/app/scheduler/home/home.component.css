@@ -194,6 +194,13 @@
   margin: 0;
 }
 
+.dash-head-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
 /* Join card */
 .join-card {
   display: flex;
@@ -322,6 +329,19 @@
   align-items: center;
   justify-content: center;
   box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-out),
+              box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.room-card-ico:hover {
+  transform: scale(1.08);
+  box-shadow: var(--shadow-md);
+}
+.room-card-ico:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-glow);
 }
 
 .room-card-title {
@@ -332,6 +352,15 @@
   color: var(--ink-900);
   line-height: 1.2;
   word-break: break-word;
+}
+
+.room-card-title a {
+  color: inherit;
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+.room-card-title a:hover {
+  color: var(--brand-600);
 }
 
 .room-card-desc {
@@ -394,6 +423,9 @@
   .dash-head {
     flex-direction: column;
     align-items: stretch;
+  }
+  .dash-head-actions {
+    flex-direction: column;
   }
   .dash-head .btn {
     width: 100%;

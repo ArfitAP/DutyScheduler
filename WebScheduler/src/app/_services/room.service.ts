@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { AppSettings } from './app.settings';
 
@@ -11,7 +11,19 @@ export class RoomService {
 
   private baseUrl = AppSettings.API_ENDPOINT + 'rooms';
 
+  /**
+   * Emits whenever the current user's room membership changes (e.g. after
+   * accepting an invitation), so views showing "my rooms" can refresh without
+   * a full page reload.
+   */
+  private roomsChangedSource = new Subject<void>();
+  roomsChanged$ = this.roomsChangedSource.asObservable();
+
   constructor(private http: HttpClient) { }
+
+  notifyRoomsChanged(): void {
+    this.roomsChangedSource.next();
+  }
 
   getMyRooms(): Observable<any[]> {
     return this.http.get(this.baseUrl + '/my', { responseType: 'text' }).pipe(map(data => JSON.parse(data)));

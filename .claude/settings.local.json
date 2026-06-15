@@ -1,7 +1,12 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npx ng *)"
+      "Bash(npx ng *)",
+      "Bash(cd /d D:\\\\Projects\\\\DutyScheduler)",
+      "Bash(dir /b)",
+      "Bash(npm --version)",
+      "Bash(./mvnw -q -DskipTests compile)",
+      "Bash(npm run *)"
     ]
   }
 }
