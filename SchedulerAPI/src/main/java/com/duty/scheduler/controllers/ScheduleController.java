@@ -7,6 +7,7 @@ import java.util.Locale;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.duty.scheduler.DTO.ActiveUsersDTO;
+import com.duty.scheduler.DTO.ChangePasswordDTO;
 import com.duty.scheduler.DTO.UserApplicationDTO;
 import com.duty.scheduler.DTO.UserRoleDTO;
 import com.duty.scheduler.services.ScheduleService;
@@ -63,14 +65,29 @@ public class ScheduleController {
 		return ResponseEntity.ok(res);
 	}
 
+	@PreAuthorize("hasRole('ADMIN')")
 	@GetMapping("/getUserRole/{username}")
 	public ResponseEntity<?> getUserRole(@PathVariable String username) {
 		return ResponseEntity.ok(scheduleService.getUserRole(username));
 	}
 
+	@PreAuthorize("hasRole('ADMIN')")
 	@PostMapping("/setUserRole")
 	public ResponseEntity<?> setUserRole(@RequestBody UserRoleDTO userRole) {
 		var res = scheduleService.setUserRole(userRole);
+		return ResponseEntity.ok(res);
+	}
+
+	@PreAuthorize("hasRole('ADMIN')")
+	@GetMapping("/admin/users")
+	public ResponseEntity<?> getAllUsers() {
+		return ResponseEntity.ok(scheduleService.getAllUsersWithRoles());
+	}
+
+	@PreAuthorize("hasRole('ADMIN')")
+	@PostMapping("/admin/changePassword")
+	public ResponseEntity<?> changePassword(@RequestBody ChangePasswordDTO request) {
+		var res = scheduleService.changeUserPassword(request.getUsername(), request.getNewPassword());
 		return ResponseEntity.ok(res);
 	}
 

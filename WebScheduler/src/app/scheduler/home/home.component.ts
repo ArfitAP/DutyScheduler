@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 import { IRoom } from 'src/app/_models/Room';
 import { RoomService } from 'src/app/_services/room.service';
@@ -10,15 +11,18 @@ import { TokenStorageService } from 'src/app/_services/token-storage.service';
     styleUrls: ['./home.component.css'],
     standalone: false
 })
-export class HomeComponent implements OnInit {
+export class HomeComponent implements OnInit, OnDestroy {
 
   isLoggedIn = false;
+  isAdmin = false;
   rooms: IRoom[] = [];
 
   // Join by code
   joinCode = '';
   joinMessage = '';
   joinError = false;
+
+  private roomsChangedSub?: Subscription;
 
   constructor(
     private tokenStorageService: TokenStorageService,
@@ -29,8 +33,18 @@ export class HomeComponent implements OnInit {
   ngOnInit(): void {
     this.isLoggedIn = !!this.tokenStorageService.getToken();
     if (this.isLoggedIn) {
+      const roles: string[] = this.tokenStorageService.getUser()?.roles ?? [];
+      this.isAdmin = roles.includes('ROLE_ADMIN');
       this.loadRooms();
+
+      // Refresh "my rooms" when membership changes (e.g. an invitation was
+      // accepted from the navbar) without requiring a page reload.
+      this.roomsChangedSub = this.roomService.roomsChanged$.subscribe(() => this.loadRooms());
     }
+  }
+
+  ngOnDestroy(): void {
+    this.roomsChangedSub?.unsubscribe();
   }
 
   loadRooms(): void {

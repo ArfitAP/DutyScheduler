@@ -10,63 +10,178 @@
     </div>
   </header>
 
-  <section class="admin-card card">
+  <!-- ═══════════ User management (search) ═══════════ -->
+  <section class="admin-card admin-card-manage card">
     <div class="admin-card-head">
       <div class="admin-card-ico">
-        <svg viewBox="0 0 20 20" fill="none" width="18" height="18"><circle cx="10" cy="7" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M4 17c0-3 2.5-5 6-5s6 2 6 5" stroke="currentColor" stroke-width="1.6"/></svg>
+        <svg viewBox="0 0 20 20" fill="none" width="18" height="18"><circle cx="9" cy="9" r="5" stroke="currentColor" stroke-width="1.6"/><path d="M14 14l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       </div>
-      <h2>{{ 'ADMIN.ROLE_MANAGEMENT' | translate }}</h2>
+      <h2>{{ 'ADMIN.MANAGE_USERS' | translate }}</h2>
     </div>
 
-    <div class="admin-form">
-      <div class="form-group">
-        <label for="admin-username">{{ 'ADMIN.USERNAME_PLACEHOLDER' | translate }}</label>
-        <div class="admin-form-row">
-          <div class="field-wrap">
-            <svg class="field-ico" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="7" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M4 17c0-3 2.5-5 6-5s6 2 6 5" stroke="currentColor" stroke-width="1.6"/></svg>
-            <input
-              type="text"
-              class="form-control has-ico"
-              id="admin-username"
-              name="username"
-              [(ngModel)]="username"
-              [placeholder]="'ADMIN.USERNAME_PLACEHOLDER' | translate"
-              (keyup.enter)="getUserRole()"
-            />
-          </div>
-          <button class="btn btn-primary" type="button" (click)="getUserRole()" [disabled]="!username.trim()">
-            <svg viewBox="0 0 20 20" fill="none" width="14" height="14"><circle cx="9" cy="9" r="5" stroke="currentColor" stroke-width="1.8"/><path d="M14 14l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            {{ 'ADMIN.GET_USER' | translate }}
+    <div class="admin-search" #searchBox>
+      <div class="field-wrap">
+        <svg class="field-ico" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="5" stroke="currentColor" stroke-width="1.6"/><path d="M14 14l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input
+          type="text"
+          class="form-control has-ico"
+          [placeholder]="'ADMIN.SEARCH_USERS_PLACEHOLDER' | translate"
+          [(ngModel)]="searchText"
+          (ngModelChange)="onSearch()"
+          (focus)="onSearch()"
+          autocomplete="off"
+        />
+        @if (searchText) {
+          <button type="button" class="admin-search-clear" (click)="clearSearch()" [attr.aria-label]="'ADMIN.CLEAR' | translate">
+            <svg viewBox="0 0 20 20" fill="none" width="14" height="14"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           </button>
-        </div>
+        }
       </div>
 
-      @if (requestedUser) {
-        <div class="admin-result surface">
-          <div class="admin-result-head">
-            <div class="admin-result-avatar">
-              {{ (username || '?') | slice:0:1 | uppercase }}
-            </div>
-            <div class="admin-result-name">
-              <div class="name">{{ username }}</div>
-              <div class="sub">{{ 'ADMIN.ROLE_MANAGEMENT' | translate }}</div>
-            </div>
-          </div>
-
-          <div class="admin-toggle">
-            <label class="switch">
-              <input type="checkbox" [(ngModel)]="requestedUser.active" />
-              <span class="switch-track"><span class="switch-thumb"></span></span>
-              <span class="switch-label">{{ 'ADMIN.ADMIN_LABEL' | translate }}</span>
-            </label>
-          </div>
-
-          <button class="btn btn-primary btn-block" type="button" (click)="setAdmin()">
-            <svg viewBox="0 0 20 20" fill="none" width="14" height="14"><path d="M4 10l4 4 8-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            {{ 'ADMIN.SAVE' | translate }}
-          </button>
+      @if (showDropdown) {
+        <div class="admin-search-dropdown anim-scale-in">
+          @if (filteredUsers.length === 0) {
+            <div class="admin-search-empty">{{ 'ADMIN.NO_RESULTS' | translate }}</div>
+          } @else {
+            @for (user of filteredUsers; track user.id) {
+              <button type="button" class="admin-search-item" (click)="selectUser(user)">
+                <span class="user-chip-avatar">{{ (user.username || '?') | slice:0:1 | uppercase }}</span>
+                <span class="admin-search-item-text">
+                  <span class="admin-search-item-name">{{ user.username }}</span>
+                  @if (user.email) {
+                    <span class="admin-search-item-email">{{ user.email }}</span>
+                  }
+                </span>
+                @if (user.admin) {
+                  <span class="badge badge-primary">{{ 'ADMIN.ADMIN_BADGE' | translate }}</span>
+                }
+              </button>
+            }
+          }
         </div>
       }
     </div>
+
+    @if (selectedUser) {
+      <div class="admin-result surface">
+        <div class="admin-result-head">
+          <div class="admin-result-avatar">{{ (selectedUser.username || '?') | slice:0:1 | uppercase }}</div>
+          <div class="admin-result-name">
+            <div class="name">{{ selectedUser.username }}</div>
+            @if (selectedUser.email) {
+              <div class="email">{{ selectedUser.email }}</div>
+            }
+            <div class="sub">
+              @if (selectedUser.admin) {
+                <span class="badge badge-primary">{{ 'ADMIN.ADMIN_BADGE' | translate }}</span>
+              } @else {
+                <span class="badge badge-muted">{{ 'ADMIN.USER_BADGE' | translate }}</span>
+              }
+            </div>
+          </div>
+        </div>
+
+        @if (message) {
+          <div class="alert" [class.alert-success]="!messageError" [class.alert-danger]="messageError">{{ message }}</div>
+        }
+
+        <!-- Admin role -->
+        <div class="admin-action">
+          <div class="admin-action-label">
+            <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><path d="M10 2l7 3v5c0 5-3 7.5-7 8-4-0.5-7-3-7-8V5l7-3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            <span>{{ 'ADMIN.ROLE_MANAGEMENT' | translate }}</span>
+          </div>
+          @if (!selectedUser.admin) {
+            <button class="btn btn-primary" type="button" (click)="makeAdmin()" [disabled]="savingAdmin">
+              @if (savingAdmin) { <span class="spinner"></span> }
+              @else { <svg viewBox="0 0 20 20" fill="none" width="14" height="14"><path d="M10 2l7 3v5c0 5-3 7.5-7 8-4-0.5-7-3-7-8V5l7-3z M7 10l2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> }
+              {{ 'ADMIN.MAKE_ADMIN' | translate }}
+            </button>
+          } @else {
+            <button class="btn btn-outline-danger" type="button" (click)="revokeAdmin()" [disabled]="savingAdmin || selectedUser.username === currentUsername">
+              @if (savingAdmin) { <span class="spinner"></span> }
+              @else { <svg viewBox="0 0 20 20" fill="none" width="14" height="14"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> }
+              {{ 'ADMIN.REVOKE_ADMIN' | translate }}
+            </button>
+          }
+        </div>
+
+        <!-- Change password -->
+        <div class="admin-action admin-action-stacked">
+          <div class="admin-action-label">
+            <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><path d="M14 7V5a4 4 0 0 0-8 0v2M4 7h12v10H4z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="12" r="1.4" fill="currentColor"/></svg>
+            <span>{{ 'ADMIN.CHANGE_PASSWORD' | translate }}</span>
+          </div>
+          <div class="admin-form-row">
+            <div class="field-wrap">
+              <svg class="field-ico" viewBox="0 0 20 20" fill="none"><path d="M14 7V5a4 4 0 0 0-8 0v2M4 7h12v10H4z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <input
+                type="password"
+                class="form-control has-ico"
+                [placeholder]="'ADMIN.NEW_PASSWORD_PLACEHOLDER' | translate"
+                [(ngModel)]="newPassword"
+                (keyup.enter)="changePassword()"
+                autocomplete="new-password"
+              />
+            </div>
+            <button class="btn btn-primary" type="button" (click)="changePassword()" [disabled]="savingPassword || !newPassword">
+              @if (savingPassword) { <span class="spinner"></span> }
+              {{ 'ADMIN.CHANGE_PASSWORD' | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- ═══════════ Current administrators ═══════════ -->
+  <section class="admin-card admin-card-admins card">
+    <div class="admin-card-head">
+      <div class="admin-card-ico">
+        <svg viewBox="0 0 20 20" fill="none" width="18" height="18"><circle cx="7" cy="7" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M4 17c0-3 2.5-5 6-5s6 2 6 5" stroke="currentColor" stroke-width="1.6"/><path d="M14 4l1.5 1.5L18 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <h2>{{ 'ADMIN.CURRENT_ADMINS' | translate }}</h2>
+      @if (!loading) { <span class="badge badge-primary">{{ admins.length }}</span> }
+    </div>
+
+    @if (adminsError) {
+      <div class="alert alert-danger">{{ adminsError }}</div>
+    }
+
+    @if (loading) {
+      <div class="admin-loading"><span class="spinner"></span></div>
+    } @else if (admins.length === 0) {
+      <div class="admin-empty">{{ 'ADMIN.NO_ADMINS' | translate }}</div>
+    } @else {
+      <div class="admin-list">
+        @for (admin of admins; track admin.id) {
+          <div class="admin-list-row">
+            <div class="user-chip">
+              <span class="user-chip-avatar">{{ (admin.username || '?') | slice:0:1 | uppercase }}</span>
+              <span class="user-chip-text">
+                <span class="user-chip-name">{{ admin.username }}</span>
+                @if (admin.email) {
+                  <span class="user-chip-email">{{ admin.email }}</span>
+                }
+              </span>
+            </div>
+            <div class="admin-list-tags">
+              @if (admin.username === currentUsername) {
+                <span class="badge badge-success">{{ 'ADMIN.YOU_BADGE' | translate }}</span>
+              } @else {
+                <button class="btn btn-outline-danger btn-sm" type="button" (click)="removeAdmin(admin)" [disabled]="removingUsername === admin.username">
+                  @if (removingUsername === admin.username) {
+                    <span class="spinner"></span>
+                  } @else {
+                    <svg viewBox="0 0 20 20" fill="none" width="14" height="14"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  }
+                  {{ 'ADMIN.REVOKE_ADMIN' | translate }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
   </section>
 </div>

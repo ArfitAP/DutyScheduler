@@ -159,7 +159,10 @@ export class AppComponent implements OnInit {
 
   acceptInvitation(id: number): void {
     this.roomService.acceptInvitation(id).subscribe({
-      next: () => { this.loadInvitations(); },
+      next: () => {
+        this.loadInvitations();
+        this.roomService.notifyRoomsChanged();
+      },
       error: () => { alert(this.translate.instant('NAV.ERROR')); }
     });
   }
