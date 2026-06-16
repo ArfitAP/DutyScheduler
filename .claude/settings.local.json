@@ -6,7 +6,12 @@
       "Bash(dir /b)",
       "Bash(npm --version)",
       "Bash(./mvnw -q -DskipTests compile)",
-      "Bash(npm run *)"
+      "Bash(npm run *)",
+      "PowerShell(& \"D:\\\\Projects\\\\DutyScheduler\\\\SchedulerAPI\\\\mvnw.cmd\" -q -f \"D:\\\\Projects\\\\DutyScheduler\\\\SchedulerAPI\\\\pom.xml\" compile -DskipTests)",
+      "PowerShell(& \"D:\\\\Projects\\\\DutyScheduler\\\\SchedulerAPI\\\\mvnw.cmd\" -f \"D:\\\\Projects\\\\DutyScheduler\\\\SchedulerAPI\\\\pom.xml\" compile -DskipTests | Select-String -Pattern \"BUILD SUCCESS|BUILD FAILURE|ERROR\"; \"ExitCode: $LASTEXITCODE\")",
+      "Bash(curl -s --max-time 25 https://repo1.maven.org/maven2/com/google/ortools/ortools-java/maven-metadata.xml)",
+      "Bash(echo \"---EXIT:$?---\")",
+      "Bash(git -C \"D:/Projects/DutyScheduler\" remote -v)"
     ]
   }
 }

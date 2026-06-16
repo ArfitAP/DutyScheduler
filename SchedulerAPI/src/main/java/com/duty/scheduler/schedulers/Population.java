@@ -4,10 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Population {
-	
-	private List<Individual> individuals;
 
-    public Population(int size, boolean createNew) {
+    private final GaContext ctx;
+    private List<Individual> individuals;
+
+    public Population(GaContext ctx, int size, boolean createNew) {
+        this.ctx = ctx;
         individuals = new ArrayList<>();
         if (createNew) {
             createNewPopulation(size);
@@ -30,17 +32,16 @@ public class Population {
 
     private void createNewPopulation(int size) {
         for (int i = 0; i < size; i++) {
-            Individual newIndividual = new Individual();
-            individuals.add(i, newIndividual);
+            individuals.add(new Individual(ctx));
         }
     }
 
-	public List<Individual> getIndividuals() {
-		return individuals;
-	}
+    public List<Individual> getIndividuals() {
+        return individuals;
+    }
 
-	public void setIndividuals(List<Individual> individuals) {
-		this.individuals = individuals;
-	}
-    
+    public void setIndividuals(List<Individual> individuals) {
+        this.individuals = individuals;
+    }
+
 }

@@ -70,6 +70,11 @@
 			<version>2.7.2</version>
 		</dependency>
 		<dependency>
+			<groupId>com.google.ortools</groupId>
+			<artifactId>ortools-java</artifactId>
+			<version>9.15.6755</version>
+		</dependency>
+		<dependency>
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>
 			<scope>runtime</scope>
@@ -106,6 +111,12 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+				<configuration>
+					<!-- OR-Tools loads a native library and its bundled protobuf uses sun.misc.Unsafe;
+					     these flags silence the Java 25 warnings and keep native access working in
+					     future JDKs. Applies to `mvn spring-boot:run`. -->
+					<jvmArguments>--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow</jvmArguments>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>

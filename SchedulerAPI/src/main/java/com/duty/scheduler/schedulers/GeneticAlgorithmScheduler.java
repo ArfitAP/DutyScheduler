@@ -1,18 +1,14 @@
 package com.duty.scheduler.schedulers;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.IntStream;
 
-import com.duty.scheduler.models.ApplicationDay;
 import com.duty.scheduler.models.Room;
 import com.duty.scheduler.models.Schedule;
 import com.duty.scheduler.models.User;
@@ -23,188 +19,216 @@ import com.duty.scheduler.repository.ScheduleRepository;
 import com.duty.scheduler.repository.UserDutyRepository;
 import com.duty.scheduler.services.DBStatus;
 
+/**
+ * Genetic-algorithm duty scheduler.
+ *
+ * <p>All per-run problem data lives in a {@link GaContext} built per
+ * {@code generateSchedule} call, and every other field here is instance state.
+ * Each request therefore gets a fully isolated scheduler, so concurrent
+ * generations (the service runs each one on its own thread) no longer share or
+ * corrupt mutable state.
+ */
 public class GeneticAlgorithmScheduler implements IScheduler {
 
-	private static double uniformRate = 0.5;
-    private static double mutationRate = 0.03;
-    private static int tournamentSize = 5;
-    private static final boolean elitism = true;
-    private static int populationSize = 1500;
-    private static final int generationIterations = 1500;
-    private static final int hoursDifferencePenalty = 1000;
-    private static final int notSelectedDayPenalty = 6000;
-    private static final int notWantedDayPenalty = 100000;
-    private static final int groupingPenalty = 5500;
-    private static final double notAppliedGroupingPenaltyKoeficient = 0.1;
-	private static final int algorithmRepetitions = 5;
+    // ---- GA hyperparameters (per-instance config, sensible defaults) ----
+    // uniformRate    : per-gene probability of inheriting from the first parent.
+    // mutationRate   : per-gene mutation probability; set per run to 1/geneLength
+    //                  (the standard "~one mutated gene per offspring" heuristic).
+    // tournamentSize : selection pressure (higher = greedier). 3-5 is typical.
+    // populationSize : 100-300 is ample for a ~31-gene chromosome.
+    // These four can be overridden by the benchmark tool below.
+    private double uniformRate = 0.5;
+    private double mutationRate = 0.05;
+    private int tournamentSize = 4;
+    private int populationSize = 200;
 
-    private static final int benchmarkGenerationIterations = 500;
+    // ---- Fixed GA policy ------------------------------------------------
+    // maxGenerations  : hard upper bound; early stopping usually halts well before.
+    // stagnationLimit : stop a run once the best fitness has not improved for this
+    //                   many consecutive generations (convergence detection).
+    // algorithmRepetitions : independent restarts (run in parallel); best is kept.
+    private static final boolean elitism = true;
+    private static final int maxGenerations = 1000;
+    private static final int stagnationLimit = 120;
+    private static final int algorithmRepetitions = 3;
+
+    // ---- Benchmark settings ---------------------------------------------
+    private static final int benchmarkGenerationIterations = 300;
     private static final int benchmarkTestsForSameParams = 10;
 
-    private static long[] userIndex;
-    private static int numOfDutyUsers;
-    private static int hoursInMonth;
-    private static double averageDutyTime;
+    // ---- Per-request inputs ---------------------------------------------
+    private final ScheduleRepository scheduleRepository;
+    private final UserDutyRepository userDutyRepository;
+    private final LocalDate month;
+    private final User generatedBy;
+    private final Room room;
+    private final List<UserActive> activeUsers;
+    private final List<UserApplication> userApplications;
+    private final Map<LocalDate, Integer> dayHoursMap;
+    private final DBStatus dbStatus;
 
-	private static ScheduleRepository scheduleRepository;
-	private static UserDutyRepository userDutyRepository;
-	private static LocalDate month;
-	private static User generatedBy;
-	private static Room room;
-	private static List<UserActive> activeUsers;
-	private static List<UserApplication> userApplications;
-	private static Map<LocalDate, Integer> dayHoursMap;
-	private static DBStatus dbStatus;
+    public GeneticAlgorithmScheduler(LocalDate month, User generatedBy, Room room, List<UserActive> activeUsers,
+            List<UserApplication> userApplications, Map<LocalDate, Integer> dayHoursMap,
+            ScheduleRepository scheduleRepository, UserDutyRepository userDutyRepository, DBStatus dbStatus) {
 
-	public GeneticAlgorithmScheduler(LocalDate month, User generatedBy, Room room, List<UserActive> activeUsers,
-			List<UserApplication> userApplications, Map<LocalDate, Integer> dayHoursMap,
-			ScheduleRepository scheduleRepository, UserDutyRepository userDutyRepository, DBStatus dbStatus) {
+        this.month = month;
+        this.generatedBy = generatedBy;
+        this.room = room;
+        this.activeUsers = activeUsers;
+        this.userApplications = userApplications;
+        this.dayHoursMap = dayHoursMap;
+        this.scheduleRepository = scheduleRepository;
+        this.userDutyRepository = userDutyRepository;
+        this.dbStatus = dbStatus;
+    }
 
-		GeneticAlgorithmScheduler.month = month;
-		GeneticAlgorithmScheduler.generatedBy = generatedBy;
-		GeneticAlgorithmScheduler.room = room;
-		GeneticAlgorithmScheduler.activeUsers = activeUsers;
-		GeneticAlgorithmScheduler.userApplications = userApplications;
-		GeneticAlgorithmScheduler.dayHoursMap = dayHoursMap;
-		GeneticAlgorithmScheduler.scheduleRepository = scheduleRepository;
-		GeneticAlgorithmScheduler.userDutyRepository = userDutyRepository;
-		GeneticAlgorithmScheduler.dbStatus = dbStatus;
-	}
+    public void run() {
 
-	public void run() {
+        try
+        {
+            dbStatus.setBusy(room.getId(), month.toString(), true);
 
-		try
-		{
-			dbStatus.setBusy(room.getId(), month.toString(), true);
+            Schedule newSchedule = generateSchedule(month, generatedBy, room, activeUsers, userApplications, dayHoursMap);
 
-			Schedule newSchedule = generateSchedule(month, generatedBy, room, activeUsers, userApplications, dayHoursMap);
+            scheduleRepository.save(newSchedule);
+            for(UserDuty duty : newSchedule.getUserDuties())
+            {
+                userDutyRepository.save(duty);
+            }
 
-			scheduleRepository.save(newSchedule);
-			for(UserDuty duty : newSchedule.getUserDuties())
-			{
-				userDutyRepository.save(duty);
-			}
+            scheduleRepository.flush();
+            userDutyRepository.flush();
+        }
+        catch (Exception e)
+        {
 
-			scheduleRepository.flush();
-			userDutyRepository.flush();
-		}
-		catch (Exception e)
-		{
+        }
 
-		}
-
-		dbStatus.setBusy(room.getId(), month.toString(), false);
+        dbStatus.setBusy(room.getId(), month.toString(), false);
     }
 
 
-	public Schedule generateSchedule(LocalDate month, User generatedBy, Room room, List<UserActive> activeUsers, List<UserApplication> userApplications, Map<LocalDate, Integer> dayHoursMap)
-	{
-		try
-		{
+    public Schedule generateSchedule(LocalDate month, User generatedBy, Room room, List<UserActive> activeUsers, List<UserApplication> userApplications, Map<LocalDate, Integer> dayHoursMap)
+    {
+        try
+        {
+            // Build the immutable, per-run problem definition. Everything the
+            // GA needs is derived here, once, and shared read-only across the
+            // parallel restarts.
+            GaContext ctx = new GaContext(month, activeUsers, userApplications, dayHoursMap);
 
-			numOfDutyUsers = activeUsers.size();
-			userIndex = new long[numOfDutyUsers];
-			for (int i = 0; i < numOfDutyUsers; i++) {
-				userIndex[i] = activeUsers.get(i).getUser().getId();
-	        }
+            Schedule result = new Schedule(generatedBy, room, month, LocalDateTime.now(), true);
 
-			hoursInMonth = getHoursInMonth(month);
+            if (ctx.numOfDutyUsers() == 0) {
+                result.setUserDuties(new HashSet<UserDuty>());
+                return result;
+            }
 
-			averageDutyTime = (double)hoursInMonth / numOfDutyUsers;
+            mutationRate = ctx.mutationRate();
 
-			Schedule result = new Schedule(generatedBy, room, month, LocalDateTime.now(), true);
+            ////////  GA  //////////
 
+            Individual best = runRepetitions(ctx);
 
-			////////  GA  //////////
+            //////////////////////
 
-			Individual best = new Individual();
+            ////// decoding //////
 
-			for (int i = 0; i < algorithmRepetitions; i++) {
+            Set<UserDuty> userDuties = decodeIndividual(ctx, best, result);
 
-				Population myPop = new Population(populationSize, true);
+            result.setUserDuties(userDuties);
 
-				int generationCount = 0;
+            return result;
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
 
-				while (generationCount < generationIterations) {
-					myPop = evolvePopulation(myPop);
-					generationCount++;
-				}
-
-				Individual repetitionBest = myPop.getFittest();
-
-				if(repetitionBest.getFitness() > best.getFitness())
-				{
-					best = repetitionBest;
-				}
-	        }
-
-
-			//////////////////////
-
-
-			/*
-			best.setFitness(0);
-			best.debug = true;
-			System.out.println(best.getFitness());
-			*/
-
-			////// decoding //////
-
-			Set<UserDuty> userDuties = decodeIndividual(best, result);
-
-			result.setUserDuties(userDuties);
-
-			return result;
-		}
-		catch (Exception e)
-		{
-			e.printStackTrace();
-
-			Schedule result = new Schedule(generatedBy, room, month, LocalDateTime.now(), false);
-
-			Set<UserDuty> userDuties = new HashSet<UserDuty>();
-
-			result.setUserDuties(userDuties);
-
-			return result;
-		}
-
-	}
-
-	public Population evolvePopulation(Population pop) {
-        int elitismOffset;
-        Population newPopulation = new Population(pop.getIndividuals().size(), false);
-
-        if (elitism) {
-            newPopulation.getIndividuals().add(0, pop.getFittest());
-            elitismOffset = 1;
-        } else {
-            elitismOffset = 0;
+            Schedule result = new Schedule(generatedBy, room, month, LocalDateTime.now(), false);
+            result.setUserDuties(new HashSet<UserDuty>());
+            return result;
         }
 
-        for (int i = elitismOffset; i < pop.getIndividuals().size(); i++) {
+    }
+
+    /**
+     * Runs {@link #algorithmRepetitions} independent GA runs in parallel and
+     * returns the fittest individual found across all of them. Each run only
+     * reads the shared, immutable {@code ctx}, so this is thread-safe.
+     */
+    private Individual runRepetitions(GaContext ctx)
+    {
+        List<Individual> bests = IntStream.range(0, algorithmRepetitions)
+                .parallel()
+                .mapToObj(r -> runSingleGA(ctx))
+                .toList();
+
+        Individual best = bests.get(0);
+        for (Individual ind : bests) {
+            if (ind.getFitness() > best.getFitness()) {
+                best = ind;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * A single GA run with convergence-based early stopping: it evolves the
+     * population until the best fitness has not improved for
+     * {@link #stagnationLimit} generations (or the hard cap is reached),
+     * instead of always running a fixed, usually-excessive number of generations.
+     */
+    private Individual runSingleGA(GaContext ctx)
+    {
+        Population pop = new Population(ctx, populationSize, true);
+
+        int bestFitness = pop.getFittest().getFitness();
+        int stagnation = 0;
+        int generationCount = 0;
+
+        while (generationCount < maxGenerations && stagnation < stagnationLimit) {
+            pop = evolvePopulation(ctx, pop);
+
+            int f = pop.getFittest().getFitness();
+            if (f > bestFitness) {
+                bestFitness = f;
+                stagnation = 0;
+            } else {
+                stagnation++;
+            }
+            generationCount++;
+        }
+
+        return pop.getFittest();
+    }
+
+    private Population evolvePopulation(GaContext ctx, Population pop) {
+        int size = pop.getIndividuals().size();
+        Population newPopulation = new Population(ctx, size, false);
+
+        int elitismOffset = 0;
+        if (elitism) {
+            newPopulation.getIndividuals().add(pop.getFittest());
+            elitismOffset = 1;
+        }
+
+        for (int i = elitismOffset; i < size; i++) {
             Individual indiv1 = tournamentSelection(pop);
             Individual indiv2 = tournamentSelection(pop);
-            Individual newIndiv = crossover(indiv1, indiv2);
-            newPopulation.getIndividuals().add(i, newIndiv);
-        }
-
-        for (int i = elitismOffset; i < newPopulation.getIndividuals().size(); i++) {
-            mutate(newPopulation.getIndividual(i));
+            Individual newIndiv = crossover(ctx, indiv1, indiv2);
+            mutate(ctx, newIndiv);
+            newPopulation.getIndividuals().add(newIndiv);
         }
 
         return newPopulation;
     }
 
-	private Individual crossover(Individual indiv1, Individual indiv2) {
-        Individual newSol = new Individual();
-        boolean firstParent = false;
+    private Individual crossover(GaContext ctx, Individual indiv1, Individual indiv2) {
+        Individual newSol = new Individual(ctx, false);
+        ThreadLocalRandom rnd = ThreadLocalRandom.current();
 
         for (int i = 0; i < newSol.getDefaultGeneLength(); i++) {
-
-        	if(i % 5 == 0) firstParent = (Math.random() <= uniformRate);
-
-            if (firstParent) {
+            if (rnd.nextDouble() <= uniformRate) {
                 newSol.setSingleGene(i, indiv1.getSingleGene(i));
             } else {
                 newSol.setSingleGene(i, indiv2.getSingleGene(i));
@@ -213,347 +237,151 @@ public class GeneticAlgorithmScheduler implements IScheduler {
         return newSol;
     }
 
-    private void mutate(Individual indiv) {
+    private void mutate(GaContext ctx, Individual indiv) {
+        ThreadLocalRandom rnd = ThreadLocalRandom.current();
+        int n = ctx.numOfDutyUsers();
         for (int i = 0; i < indiv.getDefaultGeneLength(); i++) {
-            if (Math.random() <= mutationRate) {
-                byte gene = (byte) Math.round(Math.random());
-                indiv.setSingleGene(i, gene);
+            if (rnd.nextDouble() <= mutationRate) {
+                indiv.setSingleGene(i, rnd.nextInt(n));
             }
         }
     }
 
     private Individual tournamentSelection(Population pop) {
-        Population tournament = new Population(tournamentSize, false);
+        ThreadLocalRandom rnd = ThreadLocalRandom.current();
+        List<Individual> individuals = pop.getIndividuals();
+
+        Individual fittest = null;
         for (int i = 0; i < tournamentSize; i++) {
-            int randomId = (int) (Math.random() * pop.getIndividuals().size());
-            tournament.getIndividuals().add(i, pop.getIndividual(randomId));
+            Individual candidate = individuals.get(rnd.nextInt(individuals.size()));
+            if (fittest == null || candidate.getFitness() > fittest.getFitness()) {
+                fittest = candidate;
+            }
         }
-        Individual fittest = tournament.getFittest();
         return fittest;
     }
 
-    /**
-     * Returns the hours for a given day, using custom dayHoursMap if available,
-     * otherwise falling back to defaults (8 for normal days, 16 for weekends).
-     */
-    private static int getHoursForDay(LocalDate day) {
-        if (dayHoursMap != null && dayHoursMap.containsKey(day)) {
-            return dayHoursMap.get(day);
-        }
-        if (day.getDayOfWeek() == DayOfWeek.SATURDAY || day.getDayOfWeek() == DayOfWeek.SUNDAY) {
-            return 16;
-        }
-        return 8;
-    }
+    private Set<UserDuty> decodeIndividual(GaContext ctx, Individual individual, Schedule parentSchedule)
+    {
+        Set<UserDuty> userDuties = new HashSet<UserDuty>();
+        List<UserActive> users = ctx.activeUsers();
+        LocalDate month = ctx.month();
 
-    protected static int getFitness(Individual individual) {
-
-        int penalty = 0;
-
-        Map<Long, List<Integer>> userDayMapping = new HashMap<Long, List<Integer>>();
-
-        int day = 1;
-        int cnt = 0;
-        int value = 0;
-        for (int i = 0; i < individual.getDefaultGeneLength(); i++) {
-
-        	value += individual.getSingleGene(i) * (int)Math.pow(2, 4-cnt);
-
-        	cnt++;
-
-        	if (cnt == 5) {
-
-        		int userInd = value % numOfDutyUsers;
-
-        		if(userDayMapping.containsKey(userIndex[userInd]))
-        		{
-        			userDayMapping.get(userIndex[userInd]).add(day);
-        		}
-        		else
-        		{
-        			userDayMapping.put(userIndex[userInd], new LinkedList<Integer>(Arrays.asList(day)));
-        		}
-
-        		cnt = 0;
-        		day++;
-        		value = 0;
-            }
-
-        	if(day > month.lengthOfMonth()) break;
-        }
-
-        // EQUAL DUTY HOURS
-        for (int i = 0; i < numOfDutyUsers; i++) {
-
-        	int usersHours = 0;
-
-        	if(userDayMapping.containsKey(userIndex[i]) == false)
-        	{
-        		penalty += (int)(hoursDifferencePenalty * Math.abs(averageDutyTime));
-        		continue;
-        	}
-
-        	for(int d : userDayMapping.get(userIndex[i]))
-        	{
-        		LocalDate dOM = LocalDate.of(month.getYear(), month.getMonth(), d);
-        		usersHours += getHoursForDay(dOM);
-        	}
-
-        	if(individual.debug) System.out.println("User: " + userIndex[i] + ", hours penalty: " +  (int)(hoursDifferencePenalty * Math.abs(averageDutyTime - usersHours)));
-
-        	penalty += (int)(hoursDifferencePenalty * Math.abs(averageDutyTime - usersHours));
-        }
-
-        if(individual.debug) System.out.println(penalty);
-
-        // PREFERED DUTY DAYS
-        for (int i = 0; i < numOfDutyUsers; i++) {
-
-        	long tmpUser = userIndex[i];
-        	int tmpPenalty = 0;
-
-        	if(userApplications.stream().anyMatch(uap -> uap.getUser().getId().equals(tmpUser)))
-        	{
-        		Set<ApplicationDay> userAppDays = userApplications.stream().filter(uap -> uap.getUser().getId().equals(tmpUser)).findFirst().get().getApplicationDays();
-
-        		if(userDayMapping.containsKey(userIndex[i]) == false || userAppDays.size() == 0)
-            	{
-            		continue;
-            	}
-
-        		for(int d : userDayMapping.get(userIndex[i]))
-            	{
-            		LocalDate dOM = LocalDate.of(month.getYear(), month.getMonth(), d);
-                    if(userAppDays.stream().anyMatch(uad -> uad.getDay().equals(dOM) && uad.getWantedDay() == 0))
-                    {
-                        tmpPenalty += notWantedDayPenalty;
-                    }
-            		if(userAppDays.stream().noneMatch(uad -> uad.getDay().equals(dOM) && uad.getWantedDay() == 1))
-        			{
-            			tmpPenalty += notSelectedDayPenalty;
-        			}
-            	}
-        	}
-
-        	if(individual.debug) System.out.println("User: " + userIndex[i] + ", prefered days penalty: " +  tmpPenalty);
-
-        	penalty += tmpPenalty;
-        }
-
-        if(individual.debug) System.out.println(penalty);
-
-        // DUTY DAYS IN CONTINOUS
-        int groups = 0;
-		int lastNum = -1;
-        for (int i = 0; i < numOfDutyUsers; i++) {
-
-        	long tmpUser = userIndex[i];
-        	boolean userAppDaysInContinous = true;
-        	double koef = 1.0;
-
-        	if(userApplications.stream().anyMatch(uap -> uap.getUser().getId().equals(tmpUser)))
-        	{
-        		userAppDaysInContinous = userApplications.stream().filter(uap -> uap.getUser().getId().equals(tmpUser)).findFirst().get().getGrouped();
-        	}
-        	else
-        	{
-        		koef = notAppliedGroupingPenaltyKoeficient;
-        	}
-
-        	if(userAppDaysInContinous)
-        	{
-        		groups = 0;
-        		lastNum = -1;
-
-        		if(userDayMapping.containsKey(userIndex[i]) == false)
-            	{
-            		continue;
-            	}
-
-        		Collections.sort(userDayMapping.get(userIndex[i]));
-        		for(int d : userDayMapping.get(userIndex[i]))
-            	{
-            		if(d > lastNum + 1)
-            		{
-            			groups++;
-            		}
-            		lastNum = d;
-            	}
-
-        		if(individual.debug) System.out.println("User: " + userIndex[i] + ", grouping penalty: " +  koef * groupingPenalty * (groups - 1));
-
-        		penalty += koef * groupingPenalty * (groups - 1);
-        	}
-
-
-        }
-
-        if(individual.debug) System.out.println(penalty);
-
-        return 100000 - penalty;
-    }
-
-    private Set<UserDuty> decodeIndividual(Individual individual, Schedule parentSchedule)
-	{
-		Set<UserDuty> userDuties = new HashSet<UserDuty>();
-
-		int daytmp = 1;
-        int cnt = 0;
-        int value = 0;
-        for (int i = 0; i < individual.getDefaultGeneLength(); i++) {
-
-        	value += individual.getSingleGene(i) * (int)Math.pow(2, 4-cnt);
-
-        	cnt++;
-
-        	if (cnt == 5) {
-
-        		int userInd = value % numOfDutyUsers;
-
-        		long userId = userIndex[userInd];
-        		LocalDate dutyDay = LocalDate.of(month.getYear(), month.getMonth(), daytmp);
-        		int dutyHours = getHoursForDay(dutyDay);
-
-        		for (int u = 0; u < numOfDutyUsers; u++) {
-        			User tmpUserDuty = activeUsers.get(u).getUser();
-
-        			if(tmpUserDuty.getId() == userId)
-        			{
-        				userDuties.add(new UserDuty(tmpUserDuty, parentSchedule, dutyDay, dutyHours));
-        				break;
-        			}
-                }
-
-        		cnt = 0;
-        		daytmp++;
-        		value = 0;
-            }
-
-        	if(daytmp > month.lengthOfMonth()) break;
+        for (int d = 1; d <= ctx.geneLength(); d++) {
+            int userIdx = individual.getSingleGene(d - 1);
+            User user = users.get(userIdx).getUser();
+            LocalDate dutyDay = LocalDate.of(month.getYear(), month.getMonth(), d);
+            userDuties.add(new UserDuty(user, parentSchedule, dutyDay, ctx.dutyHours(d)));
         }
 
         return userDuties;
-	}
-
-    private int getHoursInMonth(LocalDate month)
-    {
-    	int hoursSum = 0;
-
-    	for (int i = 0; i < month.lengthOfMonth(); i++) {
-			LocalDate dOM = LocalDate.of(month.getYear(), month.getMonth(), i + 1);
-			hoursSum += getHoursForDay(dOM);
-        }
-
-    	return hoursSum;
     }
 
 
-	public Schedule benchmarkParameters(LocalDate month, User generatedBy, List<UserActive> activeUsers, List<UserApplication> userApplications)
-	{
-		try
-		{
+    /**
+     * Development helper: grid-searches GA parameters and reports the average
+     * fitness AND the average wall-clock time per configuration, so a good
+     * speed/quality trade-off can be chosen. Not wired to any endpoint. Runs
+     * single-threaded (sequential trials), so mutating the hyperparameter
+     * fields between trials is safe here.
+     */
+    public Schedule benchmarkParameters(LocalDate month, User generatedBy, List<UserActive> activeUsers, List<UserApplication> userApplications)
+    {
+        try
+        {
+            GaContext ctx = new GaContext(month, activeUsers, userApplications, this.dayHoursMap);
 
-			numOfDutyUsers = activeUsers.size();
-			userIndex = new long[numOfDutyUsers];
-			for (int i = 0; i < numOfDutyUsers; i++) {
-				userIndex[i] = activeUsers.get(i).getUser().getId();
-	        }
+            Schedule result = new Schedule(generatedBy, this.room, month, LocalDateTime.now(), false);
+            result.setUserDuties(new HashSet<UserDuty>());
 
-			hoursInMonth = getHoursInMonth(month);
+            if (ctx.numOfDutyUsers() == 0) {
+                return result;
+            }
 
-			averageDutyTime = (double)hoursInMonth / numOfDutyUsers;
+            ////////  GA  //////////
 
-			Schedule result = new Schedule(generatedBy, room, month, LocalDateTime.now(), false);
+            List<Double> uniformRates = List.of(0.4, 0.45, 0.5);
+            List<Double> mutationsRates = List.of(0.5 / ctx.geneLength(), 1.0 / ctx.geneLength(), 2.0 / ctx.geneLength());
+            List<Integer> tournamentSizes = List.of(3, 4, 5);
+            List<Integer> populationSizes = List.of(100, 200, 300);
 
-			Set<UserDuty> userDuties = new HashSet<UserDuty>();
+            double bestUni = uniformRate;
+            double bestMut = mutationRate;
+            int bestTour = tournamentSize;
+            int bestPop = populationSize;
+            double bestAvg = -Double.MAX_VALUE;
 
-			result.setUserDuties(userDuties);
+            for(Double uniRate : uniformRates)
+            {
+                uniformRate = uniRate;
 
+                for(Double mutRate : mutationsRates)
+                {
+                    mutationRate = mutRate;
 
-			////////  GA  //////////
+                    for(Integer tourSize : tournamentSizes)
+                    {
+                        tournamentSize = tourSize;
 
-			List<Double> uniformRates = List.of(0.4, 0.43, 0.45, 0.48, 0.5);
-			List<Double> mutationsRates = List.of(0.02, 0.025, 0.027, 0.03, 0.033);
-			List<Integer> tournamentSizes = List.of(3, 5, 7);
-			List<Integer> populationSizes = List.of(750, 800, 900, 1000);
+                        for(Integer popSize : populationSizes)
+                        {
+                            populationSize = popSize;
 
-			double bestUni = 0;
-			double bestMut = 0;
-			int bestTour = 0;
-			int bestPop = 0;
-			double bestAvg = 0;
+                            double totalScore = 0;
+                            long totalNanos = 0;
 
-			for(Double uniRate : uniformRates)
-			{
-				uniformRate = uniRate;
+                            for(int i = 0; i < benchmarkTestsForSameParams; i++)
+                            {
+                                long start = System.nanoTime();
 
-				for(Double mutRate : mutationsRates)
-				{
-					mutationRate = mutRate;
+                                Population myPop = new Population(ctx, populationSize, true);
+                                int generationCount = 0;
+                                while (generationCount < benchmarkGenerationIterations) {
+                                    myPop = evolvePopulation(ctx, myPop);
+                                    generationCount++;
+                                }
+                                int score = myPop.getFittest().getFitness();
 
-					for(Integer tourSize : tournamentSizes)
-					{
-						tournamentSize = tourSize;
+                                totalNanos += System.nanoTime() - start;
+                                totalScore += score;
+                            }
 
-						for(Integer popSize : populationSizes)
-						{
-							populationSize = popSize;
+                            double averageScore = totalScore / benchmarkTestsForSameParams;
+                            double averageMillis = (totalNanos / benchmarkTestsForSameParams) / 1_000_000.0;
 
-							List<Integer> scores = new LinkedList<Integer>();
-							for(int i = 0; i < benchmarkTestsForSameParams; i++)
-							{
+                            System.out.println("uniformRate: " + uniformRate + ", mutationRate: " + mutationRate
+                                    + ", tournamentSize: " + tournamentSize + ", populationSize: " + populationSize
+                                    + " -> score " + averageScore + " in " + String.format("%.1f", averageMillis) + " ms");
 
-								Population myPop = new Population(populationSize, true);
-								int generationCount = 0;
+                            if(averageScore > bestAvg)
+                            {
+                                bestUni = uniRate;
+                                bestMut = mutRate;
+                                bestTour = tourSize;
+                                bestPop = popSize;
+                                bestAvg = averageScore;
+                            }
+                        }
+                    }
+                }
+            }
 
-								while (generationCount < benchmarkGenerationIterations) {
+            System.out.println();
+            System.out.println("BEST AVG: " + bestAvg + " with params: uniformRate: " + bestUni + ", mutationRate: " + bestMut + ", tournamentSize: " + bestTour + ", populationSize: " + bestPop);
 
-									myPop = evolvePopulation(myPop);
+            // Leave the best-found parameters in place.
+            uniformRate = bestUni;
+            mutationRate = bestMut;
+            tournamentSize = bestTour;
+            populationSize = bestPop;
 
-									generationCount++;
-								}
-
-								Individual best = myPop.getFittest();
-
-								scores.add(best.getFitness());
-							}
-
-							double averageScore = 0;
-
-							for(Integer s : scores) averageScore += s;
-
-							averageScore /= ((double)scores.size());
-
-							System.out.println("uniformRate: " + uniformRate + ", mutationRate: " + mutationRate + ", tournamentSize: " + tournamentSize + ", populationSize: " + populationSize + " -> " + averageScore);
-
-							if(averageScore > bestAvg)
-							{
-								bestUni = uniRate;
-								bestMut = mutRate;
-								bestTour = tourSize;
-								bestPop = popSize;
-								bestAvg = averageScore;
-							}
-						}
-					}
-				}
-			}
-
-			System.out.println();
-			System.out.println("BEST AVG: " + bestAvg + " with params: uniformRate: " + bestUni + ", mutationRate: " + bestMut + ", tournamentSize: " + bestTour + ", populationSize: " + bestPop);
-
-
-			return result;
-		}
-		catch (Exception e)
-		{
-			Schedule result = new Schedule(generatedBy, room, month, LocalDateTime.now(), false);
-
-			Set<UserDuty> userDuties = new HashSet<UserDuty>();
-
-			result.setUserDuties(userDuties);
-
-			return result;
-		}
-	}
+            return result;
+        }
+        catch (Exception e)
+        {
+            Schedule result = new Schedule(generatedBy, this.room, month, LocalDateTime.now(), false);
+            result.setUserDuties(new HashSet<UserDuty>());
+            return result;
+        }
+    }
 }

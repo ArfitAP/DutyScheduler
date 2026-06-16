@@ -37,6 +37,7 @@ import com.duty.scheduler.repository.UserActiveRepository;
 import com.duty.scheduler.repository.UserDutyRepository;
 import com.duty.scheduler.repository.UserRepository;
 import com.duty.scheduler.schedulers.GeneticAlgorithmScheduler;
+import com.duty.scheduler.schedulers.CpSatScheduler;
 import com.duty.scheduler.schedulers.IScheduler;
 
 @Service
@@ -290,7 +291,7 @@ public class ScheduleService implements IScheduleService {
 			if (dbStatus.isBusy(roomId, month.toString())) {
 				return false;
 			} else {
-				IScheduler r = new GeneticAlgorithmScheduler(month, generatedBy, room, activeUsers, userApplications, dayHoursMap, scheduleRepository, userDutyRepository, dbStatus);
+				IScheduler r = new CpSatScheduler(month, generatedBy, room, activeUsers, userApplications, dayHoursMap, scheduleRepository, userDutyRepository, dbStatus);
 				new Thread(r).start();
 			}
 

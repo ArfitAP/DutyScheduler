@@ -25,4 +25,6 @@ WORKDIR /app
 COPY --from=builder /app/target/*.jar app.jar
 
 # Run the application
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# --enable-native-access / --sun-misc-unsafe-memory-access silence the Java 25 warnings
+# from OR-Tools (native solver) and its bundled protobuf, and future-proof native access.
+ENTRYPOINT ["java", "--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow", "-jar", "app.jar"]
